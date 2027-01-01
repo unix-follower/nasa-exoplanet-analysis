@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nasaExoplanetAnalysis": {
+      "httpUrl": "http://localhost:8080/mcp"
+    }
+  },
+  "$version": 4
+}

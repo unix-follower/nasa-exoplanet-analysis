@@ -1,0 +1,136 @@
+plugins {
+    id("application")
+    id("java")
+    id("jacoco")
+    id("pmd")
+    id("checkstyle")
+    id("me.champeau.jmh")
+    id("org.springframework.boot")
+    id("io.spring.dependency-management")
+}
+
+group = "org.example.experiments.nasaexoplanet.ai"
+version = "1.0.0"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Source: https://mvnrepository.com/artifact/org.slf4j/slf4j-api
+    implementation("org.slf4j:slf4j-api")
+    // Source: https://mvnrepository.com/artifact/ch.qos.logback/logback-classic
+    implementation("ch.qos.logback:logback-classic")
+    // Source: https://mvnrepository.com/artifact/io.netty/netty-resolver-dns-native-macos
+    runtimeOnly("io.netty:netty-resolver-dns-native-macos:${nettyResolverDnsNativeMacos}:osx-aarch_64")
+    implementation("org.springframework.ai:spring-ai-starter-mcp-server-webflux")
+    // Source: https://mvnrepository.com/artifact/org.openjdk.jmh/jmh-core
+    jmhImplementation("org.openjdk.jmh:jmh-core:${jmhVersion}")
+    // Source: https://mvnrepository.com/artifact/org.openjdk.jmh/jmh-generator-annprocess
+    jmhImplementation("org.openjdk.jmh:jmh-generator-annprocess:${jmhVersion}")
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+dependencyManagement {
+    imports {
+        // https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-dependencies
+        mavenBom("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+        // https://mvnrepository.com/artifact/org.springframework.ai/spring-ai-bom
+        mavenBom("org.springframework.ai:spring-ai-bom:${springAiVersion}")
+    }
+}
+
+tasks.compileJava {
+    options.compilerArgs += ['--add-reads', 'org.example.experiments.nasaexoplanet.ai.webflux.server.main=ALL-UNNAMED']
+}
+
+tasks.register("copyDependencies", Copy) {
+    from configurations.runtimeClasspath
+    into layout.buildDirectory.dir('libs/lib')
+}
+
+pmd {
+    ignoreFailures = false
+    ruleSets = [] // Disable default rulesets
+    ruleSetFiles = files("../config/pmd-ruleset.xml")
+}
+
+checkstyle {
+    configFile = file("../config/checkstyle.xml")
+}
+
+jacocoTestReport {
+    dependsOn test
+
+    reports {
+        xml.required = false
+        csv.required = false
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.8
+            }
+        }
+
+        rule {
+            enabled = false
+            element = "CLASS"
+
+            limit {
+                counter = "LINE"
+                value = "TOTALCOUNT"
+                maximum = 0.8
+            }
+        }
+    }
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
+}
+
+test {
+    finalizedBy jacocoTestReport
+}
+
+tasks.withType(Pmd) {
+    reports {
+        xml.required = true
+        html.required = true
+        maxFailures = 1
+    }
+}
+
+tasks.withType(Checkstyle) {
+    reports {
+        xml.required = true
+        html.required = true
+        maxWarnings = 1
+        maxErrors = 1
+    }
+    exclude "**/module-info.java"
+}
+
+jmh {
+    this.version(jmhVersion)
+    fork.set(1)
+    threads.set(2)
+    warmup.set("1s")
+    warmupIterations.set(2)
+    iterations.set(2)
+    timeOnIteration.set("1s")
+    timeUnit.set("ms")
+    benchmarkMode.set(Set.of("all"))
+}

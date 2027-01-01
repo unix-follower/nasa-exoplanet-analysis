@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: nasa-exoplanet-java-mcp-server
+  ai:
+    mcp:
+      server:
+        name: nasaExoplanetAnalysis
+        version: 1.0.0
+        protocol: STREAMABLE

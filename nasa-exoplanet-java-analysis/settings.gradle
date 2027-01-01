@@ -1,0 +1,12 @@
+pluginManagement {
+    plugins {
+        id("org.springframework.boot") version "4.2.1"
+        id("io.spring.dependency-management") version "1.1.7"
+        id("me.champeau.jmh") version "0.7.4"
+    }
+}
+
+rootProject.name = "nasa-exoplanet-java-analysis"
+
+include("mcp-server")
+include("mcp-webflux-server")
